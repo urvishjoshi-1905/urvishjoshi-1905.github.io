@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Urvish Joshi - Resume</title>
+<style>
+  body { margin: 0; background: #e9ebee; font-family: system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; background: #1f2937; color: #fff; }
+  header a { background: #2563eb; color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 6px; }
+  main { max-width: 850px; margin: 0 auto; padding: 12px; }
+  .page { position: relative; margin-bottom: 12px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .page canvas { display: block; width: 100%; height: auto; }
+  .page a { position: absolute; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Urvish Joshi</strong>
+  <a href="../Urvish_Joshi_Resume.pdf" download data-goatcounter-click="download-resume" data-goatcounter-title="Downloaded resume">Download PDF</a>
+</header>
+<main id="viewer">
+  <p id="status">Loading resume... <a href="../Urvish_Joshi_Resume.pdf">Open the PDF directly</a></p>
+</main>
+
+<script data-goatcounter="https://urvish.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+
+<script>
+  function track(path, title) {
+    if (window.goatcounter && window.goatcounter.count) {
+      window.goatcounter.count({ path: path, title: title, event: true });
+    }
+  }
+  // Count readers who keep the page visible for 30 seconds
+  var seconds = 0;
+  var timer = setInterval(function () {
+    if (document.visibilityState === 'visible' && ++seconds === 30) {
+      track('read-30s', 'Stayed 30 seconds or more');
+      clearInterval(timer);
+    }
+  }, 1000);
+</script>
+
+<script type="module">
+  import * as pdfjs from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
+  pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+
+  const viewer = document.getElementById('viewer');
+  const pdf = await pdfjs.getDocument('../Urvish_Joshi_Resume.pdf').promise;
+
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const page = await pdf.getPage(n);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: 1700 / base.width });
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'page';
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    wrapper.appendChild(canvas);
+    viewer.appendChild(wrapper);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+    // Keep the links inside the resume clickable, and count the clicks
+    for (const item of await page.getAnnotations()) {
+      if (item.subtype !== 'Link' || !item.url) continue;
+      const [x1, y1, x2, y2] = base.convertToViewportRectangle(item.rect);
+      const link = document.createElement('a');
+      link.href = item.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.setAttribute('aria-label', item.url);
+      link.style.left = (Math.min(x1, x2) / base.width * 100) + '%';
+      link.style.top = (Math.min(y1, y2) / base.height * 100) + '%';
+      link.style.width = (Math.abs(x2 - x1) / base.width * 100) + '%';
+      link.style.height = (Math.abs(y2 - y1) / base.height * 100) + '%';
+      const url = new URL(item.url);
+      const label = url.protocol === 'mailto:' ? 'email' : url.protocol === 'tel:' ? 'phone' : url.hostname;
+      link.addEventListener('click', () => track('link-' + label, 'Clicked ' + label));
+      wrapper.appendChild(link);
+    }
+  }
+  document.getElementById('status').remove();
+</script>
+</body>
+</html>
